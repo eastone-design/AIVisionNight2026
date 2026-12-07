@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>AI Vision Night 2026 — Motion</title>
+<meta name="ext-resource-dependency" content="assets/bk0.png" data-resource-id="bk0">
+<meta name="ext-resource-dependency" content="assets/bk1.png" data-resource-id="bk1">
+<meta name="ext-resource-dependency" content="assets/bk2.png" data-resource-id="bk2">
+<meta name="ext-resource-dependency" content="assets/bk3.png" data-resource-id="bk3">
+<meta name="ext-resource-dependency" content="assets/bk4.png" data-resource-id="bk4">
+<meta name="ext-resource-dependency" content="assets/bk5.png" data-resource-id="bk5">
+<meta name="ext-resource-dependency" content="assets/bk6.png" data-resource-id="bk6">
+<meta name="ext-resource-dependency" content="assets/bk7.png" data-resource-id="bk7">
+<meta name="ext-resource-dependency" content="assets/bk8.png" data-resource-id="bk8">
+<meta name="ext-resource-dependency" content="assets/bk9.png" data-resource-id="bk9">
+<meta name="ext-resource-dependency" content="assets/fonts/Pretendard-Regular.woff2" data-resource-id="pdR">
+<meta name="ext-resource-dependency" content="assets/fonts/Pretendard-Medium.woff2" data-resource-id="pdM">
+<meta name="ext-resource-dependency" content="assets/fonts/Pretendard-Bold.woff2" data-resource-id="pdB">
+<style>
+  @font-face{font-family:Pretendard;src:url(assets/fonts/Pretendard-Regular.woff2) format("woff2");font-weight:400;font-display:block}
+  @font-face{font-family:Pretendard;src:url(assets/fonts/Pretendard-Medium.woff2) format("woff2");font-weight:500;font-display:block}
+  @font-face{font-family:Pretendard;src:url(assets/fonts/Pretendard-Bold.woff2) format("woff2");font-weight:700;font-display:block}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;background:#000;overflow:hidden}
+  body{font-family:Pretendard,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+
+  #fit{position:fixed;inset:0;background:#000;overflow:hidden}
+  #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;background:#000;overflow:hidden;
+    transform-origin:0 0;will-change:transform}
+
+  .layer{position:absolute;inset:0;width:1920px;height:1080px;display:block;pointer-events:none;-webkit-user-drag:none;user-select:none}
+  #bg{will-change:opacity,transform;transform-origin:50% 58%}
+
+  /* bokeh — ten real pixel slices of the deck's own bokeh layer, screened over */
+  #bokeh{position:absolute;inset:0;overflow:hidden;mix-blend-mode:screen;opacity:.52}
+  .blob{position:absolute;display:block;will-change:transform,opacity;pointer-events:none;-webkit-user-drag:none;
+    filter:saturate(.62) brightness(.86)}
+
+  /* hotspots inside the tree itself */
+  #orbs{position:absolute;inset:0;overflow:hidden;mix-blend-mode:screen;pointer-events:none}
+  #dust{position:absolute;inset:0;width:1920px;height:1080px;pointer-events:none;
+    mix-blend-mode:screen;opacity:1}
+  .orb{position:absolute;border-radius:50%;will-change:transform,opacity}
+
+  /* glow sits *around* the ornament — the centre stays clear so the star's
+     silhouette reads exactly as it does in the deck.
+     Restored to the version that read as light, not a white disc. */
+  #g-core{width:230px;height:230px;
+    background:radial-gradient(circle,
+      rgba(255,255,255,1) 0%,rgba(255,255,252,.95) 9%,
+      rgba(255,250,240,.62) 18%,rgba(255,238,220,.26) 30%,
+      rgba(255,220,198,.07) 44%,rgba(255,204,180,.012) 58%,
+      rgba(255,194,170,0) 72%);
+    filter:blur(5px)}
+  #g-halo{width:620px;height:620px;
+    background:radial-gradient(circle,
+      rgba(255,252,246,.14) 0%,rgba(255,244,234,.16) 6%,
+      rgba(255,234,218,.13) 14%,rgba(255,222,202,.085) 24%,
+      rgba(255,208,186,.038) 36%,rgba(255,196,174,.010) 48%,
+      rgba(255,188,166,0) 60%);
+    filter:blur(20px)}
+  #g-outer{width:1100px;height:1100px;
+    background:radial-gradient(circle,
+      rgba(255,244,236,.028) 0%,rgba(255,236,226,.038) 8%,
+      rgba(255,226,212,.034) 16%,rgba(255,214,198,.022) 27%,
+      rgba(255,202,186,.008) 40%,rgba(255,192,176,0) 54%);
+    filter:blur(30px)}
+
+  /* four-point star cross — thick, soft light streaks, not hairlines */
+  /* star bloom sits centred on the ornament — keep the anchor rule */
+  #star{position:absolute;left:1514px;top:287px;width:0;height:0}
+  .glow{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%);will-change:transform,opacity;mix-blend-mode:screen;z-index:1}
+  .ray{position:absolute;left:50%;top:50%;opacity:0;mix-blend-mode:screen;will-change:transform,opacity;border-radius:50%;z-index:2}
+  .ray-h{width:250px;height:16px;margin:-8px 0 0 -125px;
+    background:radial-gradient(ellipse 88px 8px at 50% 50%,rgba(255,255,255,1) 0%,rgba(255,252,246,.66) 30%,rgba(255,234,214,.20) 64%,rgba(255,220,200,0) 100%);
+    filter:blur(4px)}
+  .ray-v{width:16px;height:250px;margin:-125px 0 0 -8px;
+    background:radial-gradient(ellipse 8px 88px at 50% 50%,rgba(255,255,255,1) 0%,rgba(255,252,246,.66) 30%,rgba(255,234,214,.20) 64%,rgba(255,220,200,0) 100%);
+    filter:blur(4px)}
+  .ray-d{width:120px;height:9px;margin:-4.5px 0 0 -60px;
+    background:radial-gradient(ellipse 42px 4.5px at 50% 50%,rgba(255,254,250,.55) 0%,rgba(255,240,226,.18) 46%,rgba(255,220,200,0) 100%);
+    filter:blur(5px)}
+  .spark{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;opacity:0;z-index:3;will-change:transform,opacity;
+    background:
+      radial-gradient(circle,rgba(255,255,255,1) 0%,rgba(255,242,232,.8) 16%,rgba(255,190,150,0) 46%),
+      conic-gradient(from 0deg,rgba(255,255,255,0) 0deg,rgba(255,246,236,.8) 7deg,rgba(255,255,255,0) 15deg,rgba(255,255,255,0) 89deg,rgba(255,246,236,.8) 96deg,rgba(255,255,255,0) 104deg,rgba(255,255,255,0) 179deg,rgba(255,246,236,.8) 186deg,rgba(255,255,255,0) 194deg,rgba(255,255,255,0) 269deg,rgba(255,246,236,.8) 276deg,rgba(255,255,255,0) 284deg,rgba(255,255,255,0) 360deg)}
+  .spark.big{width:46px;height:46px;margin:-23px 0 0 -23px}
+
+  /* the ornament itself, re-layered on top of the bloom so the silhouette
+     survives whatever the glow does */
+  #star-art{position:absolute;left:-56px;top:-69px;width:114px;height:126px;
+    display:block;pointer-events:none;-webkit-user-drag:none;z-index:5;
+    will-change:opacity}
+
+  /* ---------- reveal masks ---------- */
+  .mask{position:absolute;overflow:hidden}
+  .mask > .in{display:block;position:absolute;left:0;top:0;white-space:nowrap;will-change:transform,opacity}
+
+  #snet-mask{left:79.6px;top:67.7px;width:371px;height:79px}
+  #snet{width:370.8px;height:79.1px}
+  #dell-mask{left:1570.2px;top:67.7px;width:271px;height:79px}
+  #dell{width:270.2px;height:78.5px}
+
+  .t{font-weight:700;color:#fff;letter-spacing:-3px;font-size:140px}
+  .sub{font-weight:400;color:#fff;font-size:48px;letter-spacing:-1px}
+  .sub .blue{color:#0087CC}
+  .val{font-weight:400;color:#fff;font-size:40px;letter-spacing:-1px}
+  .pill{display:flex;align-items:center;justify-content:center;width:123.1px;height:53px;
+        border:1.5px solid #0087CC;border-radius:26.5px;background:#000;
+        font-size:36px;font-weight:400;letter-spacing:-1px;color:#fff;will-change:transform}
+
+  #hint{position:absolute;left:0;right:0;bottom:32px;text-align:center;
+    font-size:16px;letter-spacing:.06em;color:rgba(255,255,255,.26);
+    opacity:0;transition:opacity .55s ease;pointer-events:none}
+  #hint b{font-weight:500;color:rgba(255,255,255,.46)}
+
+  /* presenter curtain — PowerPoint's B and W keys */
+  #curtain{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;
+    transition:opacity .34s ease;z-index:50}
+  #curtain.white{background:#fff}
+  #curtain.on{opacity:1}
+
+  /* key-press feedback, only ever seen by whoever presses a key */
+  #osd{position:fixed;left:50%;bottom:46px;transform:translateX(-50%);
+    font-family:Pretendard,sans-serif;font-size:13px;letter-spacing:.16em;
+    color:rgba(255,255,255,.62);opacity:0;transition:opacity .3s ease;
+    pointer-events:none;z-index:60;white-space:nowrap}
+  #osd.on{opacity:1}
+</style>
+<template id="__bundler_thumbnail" data-bg-color="#04060b">
+  <svg viewBox="0 0 1200 675" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1200" height="675" fill="#04060b"/>
+    <path d="M900 168 L924 232 L992 236 L938 276 L956 342 L900 304 L844 342 L862 276 L808 236 L876 232 Z" fill="#ffd9b8"/>
+    <path d="M760 360 L1000 330 L1040 560 L720 590 Z" fill="none" stroke="#3d6fa8" stroke-width="5" opacity=".85"/>
+    <path d="M780 430 L1010 405 L1035 545 L745 570 Z" fill="none" stroke="#8f5aa0" stroke-width="5" opacity=".7"/>
+    <rect x="120" y="250" width="440" height="30" fill="#ffffff" opacity=".92"/>
+    <rect x="120" y="300" width="360" height="30" fill="#ffffff" opacity=".92"/>
+  </svg>
+</template>
+</head>
+<body>
+<div id="fit">
+  <div id="stage" data-screen-label="01 AI Vision Night 2026">
+    <img class="layer" id="bg" src="assets/base.jpg" alt="">
+
+    <div id="bokeh"></div>
+    <div id="orbs"></div>
+    <canvas id="dust" width="1920" height="1080"></canvas>
+
+    <div id="star">
+      <div class="glow" id="g-outer"></div>
+      <div class="glow" id="g-halo"></div>
+      <div class="glow" id="g-core"></div>
+      <div class="ray ray-h" id="ray-h"></div>
+      <div class="ray ray-v" id="ray-v"></div>
+      <div class="ray ray-d" id="ray-d1"></div>
+      <div class="ray ray-d" id="ray-d2"></div>
+      <img id="star-art" src="assets/star.png" alt="">
+      <div class="spark big" id="p0"></div>
+      <div class="spark" id="p1"></div>
+      <div class="spark" id="p2"></div>
+      <div class="spark" id="p3"></div>
+      <div class="spark" id="p4"></div>
+    </div>
+
+    <div class="mask" id="snet-mask"><img class="in" id="snet" src="assets/logo-snet.png" alt="SNET GROUP"></div>
+    <div class="mask" id="dell-mask"><img class="in" id="dell" src="assets/logo-dell.png" alt="Dell Technologies Titanium Partner"></div>
+
+    <div id="t1" class="mask"><span class="in t">AI VISION</span></div>
+    <div id="t2" class="mask"><span class="in t">NIGHT 2026</span></div>
+
+    <div id="sb" class="mask"><span class="in sub"><span class="blue">Dell Technologies</span>와 함께하는 AI 혁신의 미래</span></div>
+
+    <div id="row1" class="mask"><div class="pill">일시</div></div>
+    <div id="row2" class="mask"><div class="pill">장소</div></div>
+
+    <div id="v1" class="mask"><span class="in val">2026년 12월 9일 (수), 14:30 - 19:15</span></div>
+    <div id="v2" class="mask"><span class="in val">JW 메리어트호텔 서울 (3층), Salon 1, 2, 3</span></div>
+
+    <div id="hint">F5 시작　→ 다음　← 처음　B 블랙　Esc 나가기</div>
+  </div>
+</div>
+<div id="curtain"></div>
+<div id="osd"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  const $ = (id)=>document.getElementById(id);
+
+  /* ── typography, derived from the deck's own XML + Pretendard metrics ─────
+     ascent 1950/2048, descent 494/2048 — used to place each baseline exactly
+     where PowerPoint put it (measured off the deck rendered in Pretendard). */
+  const ASC = 1950/2048, DESC = 494/2048;
+
+  const BOXES = [
+    {id:'t1',  x:182.9, base:440.0, size:140},
+    {id:'t2',  x:182.9, base:574.0, size:140},
+    {id:'sb',  x:182.9, base:661.0, size: 48},
+    {id:'v1',  x:328.7, base:792.0, size: 40},
+    {id:'v2',  x:328.7, base:855.0, size: 40}
+  ];
+
+  BOXES.forEach(B=>{
+    const mask = $(B.id), inner = mask.firstElementChild;
+    const lh = Math.round(B.size*1.45);                 // room for descenders
+    const off = (lh - (ASC+DESC)*B.size)/2 + ASC*B.size; // baseline inside line box
+    mask.style.left  = B.x+'px';
+    mask.style.top   = (B.base - off)+'px';
+    mask.style.width = '1400px';
+    mask.style.height= lh+'px';
+    inner.style.height = lh+'px';
+    inner.style.lineHeight = lh+'px';
+  });
+
+  // pills: 123.1 × 53 at x 182.9, y 750 / 813 (deck roundRect)
+  $('row1').style.cssText = 'left:182.9px;top:750px;width:124px;height:53px';
+  $('row2').style.cssText = 'left:182.9px;top:813px;width:124px;height:53px';
+
+  /* PowerPoint adds a thin gap between Hangul and Latin runs — emulate it so
+     the two detail rows keep their measured width instead of pulling in. */
+  (function(){
+    const H = ch => ch >= '\uAC00' && ch <= '\uD7A3';
+    ['v1','v2'].forEach(id=>{
+      const el = $(id).querySelector('.val');
+      const s = el.textContent;
+      let out = '', prev = null;
+      for (const ch of s){
+        if (prev!==null && H(prev)!==H(ch) && !/\s/.test(ch) && !/\s/.test(prev)) out += '\u2009';
+        out += ch; prev = ch;
+      }
+      el.textContent = out;
+    });
+  })();
+
+  /* ── bokeh: ten isolated slices of the deck's bokeh layer ───────────────── */
+  const BLOBS = [
+    {f:'bk0.png', x:1104, y: -20, w:214, h:214, dx:40, dy:28, px:16, py:13, tw:.55, pt:9.0},
+    {f:'bk9.png', x: 717, y:  12, w: 76, h: 76, dx:26, dy:24, px:13, py:19, tw:.60, pt:9.3},
+    {f:'bk2.png', x: 300, y:  -4, w:196, h:196, dx:58, dy:32, px:19, py:15, tw:.50, pt:10.0},
+    {f:'bk5.png', x: 830, y: -10, w:132, h:132, dx:46, dy:42, px:15, py:21, tw:.55, pt:11.0},
+    {f:'bk6.png', x: 104, y:  30, w:112, h:112, dx:38, dy:30, px:22, py:17, tw:.52, pt:9.6},
+    {f:'bk4.png', x:1477, y:  44, w:140, h:140, dx:66, dy:38, px:17, py:12, tw:.62, pt:8.8},
+    {f:'bk3.png', x:1700, y: 176, w:160, h:160, dx:26, dy:22, px:11, py:16, tw:.45, pt:8.2},
+    {f:'bk7.png', x:1385, y: 452, w: 90, h: 90, dx:20, dy:20, px:9,  py:14, tw:.40, pt:7.2},
+    {f:'bk1.png', x:1596, y: 628, w:196, h:196, dx:32, dy:38, px:14, py:18, tw:.60, pt:7.6},
+    {f:'bk8.png', x:1451, y: 891, w: 84, h: 84, dx:32, dy:28, px:17, py:11, tw:.55, pt:11.5}
+  ];
+
+  /* hotspots already glowing inside the tree — the mesh is a baked image, so
+     these ride on top and give the tree its own pulse */
+  const ORBS = [
+    {x:1412,y:669,r:18,pt: 5.8, c:[255,228,206]},
+    {x:1529,y:553,r:16,pt: 7.4, c:[255,236,216]},
+    {x:1504,y:448,r:15,pt: 6.6, c:[255,240,226]},
+    {x:1516,y:765,r:19,pt: 8.2, c:[255,230,210]},
+    {x:1506,y:300,r:13,pt: 5.2, c:[255,236,246]},
+    {x:1504,y:373,r:14,pt: 6.0, c:[255,240,250]},
+    {x:1714,y:669,r:18,pt: 9.0, c:[255,220,238]},
+    {x:1376,y:748,r:19,pt: 7.8, c:[186,220,255]},
+    {x:1501,y:866,r:20,pt: 9.6, c:[226,226,236]},
+    {x:1353,y:958,r:21,pt: 8.6, c:[236,166,214]},
+    {x:1259,y:711,r:18,pt:10.4, c:[206,214,226]},
+    {x:1396,y:855,r:20,pt: 7.0, c:[228,206,238]},
+    {x:1351,y:568,r:16,pt: 6.3, c:[196,230,255]},
+    {x:1617,y:878,r:20,pt: 9.9, c:[255,242,238]}
+  ];
+
+  /* ── dust: fine particles drifting through the scene ────────────────────
+     260 motes on independent slow orbits, so the field never pulses as one.
+     The lower-left (copy block) is kept sparse so the text stays readable,
+     and they only surface after the background has fully landed. */
+  const cvs = $('dust');
+  const ctx = cvs.getContext('2d');
+  const DUST = [];
+  {
+    const rnd = (a,b)=>a+Math.random()*(b-a);
+    /* density map: full across the top band and around the tree, deliberately
+       thin over the type block so the copy never sits on a starfield */
+    const density = (x,y)=>{
+      if(x>110 && x<730 && y>250 && y<665) return 0.16;
+      if(y<250) return 1.0;
+      if(x>940) return 0.95;
+      if(y>800) return 0.45;
+      return 0.55;
+    };
+    let guard=0;
+    while(DUST.length<150 && guard++<9000){
+      const x = Math.random()*1920, y = Math.random()*1080;
+      if(Math.random() > density(x,y)) continue;
+      const near = 1-Math.min(1, Math.hypot(x-1514,y-287)/1150);
+      DUST.push({
+        x, y,
+        r:  rnd(1.0,2.6) + near*rnd(0.3,2.0),
+        a:  rnd(0.13,0.36)*(0.62+0.38*near),
+        vx: rnd(-6,6),  vy: rnd(-8,-2.0),
+        ax: rnd(10,34), ay: rnd(8,26),
+        px: rnd(9,26),  py: rnd(7,22),
+        ph: Math.random()*Math.PI*2,
+        tw: rnd(4.5,13.0),
+        warm: Math.random()<0.62
+      });
+    }
+  }
+
+  const orbHost = $('orbs');
+  const orbs = ORBS.map(o=>{
+    const d = document.createElement('div');
+    d.className = 'orb';
+    d.style.width = d.style.height = (o.r*2)+'px';
+    d.style.left = o.x+'px';
+    d.style.top  = o.y+'px';
+    d.style.background =
+      `radial-gradient(circle,rgba(${o.c.join(',')},.95) 0%,rgba(${o.c.join(',')},.42) 26%,rgba(${o.c.join(',')},.10) 52%,rgba(${o.c.join(',')},0) 76%)`;
+    d.style.filter = `blur(${(o.r*0.22).toFixed(1)}px)`;
+    orbHost.appendChild(d);
+    return d;
+  });
+
+  const host = $('bokeh');
+  const blobEls = BLOBS.map(b=>{
+    const el = document.createElement('img');
+    el.className = 'blob';
+    el.src = (window.__resources && window.__resources['bk'+b.f.slice(2,3)])
+           || ('assets/'+b.f);
+    el.alt = '';
+    el.style.left = b.x+'px';
+    el.style.top  = b.y+'px';
+    el.style.width = b.w+'px';
+    el.style.height = b.h+'px';
+    host.appendChild(el);
+    return el;
+  });
+
+  /* ── refs ───────────────────────────────────────────────────────────────── */
+  const els = {
+    stage:$('stage'), bg:$('bg'),
+    snet:$('snet'), dell:$('dell'),
+    t1:$('t1').firstElementChild, t2:$('t2').firstElementChild,
+    sb:$('sb').firstElementChild,
+    v1:$('v1').firstElementChild, v2:$('v2').firstElementChild,
+    p1:$('row1').firstElementChild, p2:$('row2').firstElementChild,
+    core:$('g-core'), halo:$('g-halo'), outer:$('g-outer'),
+    rh:$('ray-h'), rv:$('ray-v'), rd1:$('ray-d1'), rd2:$('ray-d2'), art:$('star-art'),
+    sparks:[$('p0'),$('p1'),$('p2'),$('p3'),$('p4')]
+  };
+
+  /* ── easing ─────────────────────────────────────────────────────────────── */
+  const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+  const outCubic=t=>1-Math.pow(1-t,3);
+  const outQuart=t=>1-Math.pow(1-t,4);
+  const outExpo =t=>t>=1?1:1-Math.pow(2,-10*t);
+  const smooth  =(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+
+  /* ── 9-second reveal schedule ───────────────────────────────────────────── */
+  const T = {
+    bg:  [0.55,2.95],
+    snet:[2.95,4.25],
+    dell:[3.70,5.00],
+    t1:  [5.30,6.85],
+    t2:  [5.60,7.15],
+    sb:  [7.45,8.70],
+    p1:  [9.10,10.00], v1:[9.19,10.11],
+    p2:  [9.50,10.40], v2:[9.59,10.51],
+    star:[8.95,11.45]
+  };
+
+  const slide=(el, time, r, dist, ease)=>{
+    const p = clamp((time-r[0])/(r[1]-r[0]),0,1);
+    const e = ease(p);
+    el.style.transform = `translate3d(0,${((1-e)*dist).toFixed(2)}%,0)`;
+    el.style.opacity = clamp(e*1.7,0,1).toFixed(3);
+  };
+
+  /* irregular twinkle — an endless, deterministic ping train.
+     Generated from a hash instead of a fixed array so the screen can stay up
+     for a full event day without the sparkle ever running out. Gap 3.6s is
+     always wider than the 1.9s jitter, so the sequence stays monotonic. */
+  const PING_T0 = 2.8, PING_GAP = 4.4, PING_JIT = 1.6, PING_LIFE = 1.7;
+
+  const hash01 = k=>{
+    const x = Math.sin(k*127.1 + 311.7) * 43758.5453123;
+    return x - Math.floor(x);
+  };
+  const pingTime = k=>PING_T0 + (k+1)*PING_GAP + hash01(k)*PING_JIT;
+
+  /* index of the most recent ping at or before `time`, -1 before the first */
+  function pingIndexAt(time){
+    if(time < pingTime(0)) return -1;
+    let k = Math.max(0, Math.floor((time - PING_T0)/PING_GAP));
+    while(k > 0 && pingTime(k) > time) k--;
+    while(pingTime(k+1) <= time) k++;
+    return k;
+  }
+
+  function pingAt(time){
+    const k = pingIndexAt(time);
+    if(k < 0) return 0;
+    let v = 0;
+    for(let i=k; i>=Math.max(0,k-1); i--){
+      const d = time - pingTime(i);
+      if(d >= 0 && d < PING_LIFE){
+        const x = d/PING_LIFE;
+        // slow swell in, long soft decay — a breath of light, not a strobe
+        v = Math.max(v, x<0.28 ? (x/0.28)**1.6 : Math.pow(1-(x-0.28)/0.72, 1.9));
+      }
+    }
+    return v;
+  }
+
+  /* ── frame ──────────────────────────────────────────────────────────────── */
+  let t = 0, last = 0, playing = true, stopAt = null;
+
+  function render(time){
+    /* debug: __mute lets me isolate a layer while judging the composite */
+    const mute = window.__mute || {};
+    /* background first: black, then the artwork lifts out of it */
+    const bgP = clamp((time-T.bg[0])/(T.bg[1]-T.bg[0]),0,1);
+    const bgE = bgP*bgP*(3-2*bgP);            // ease in and out of the dark
+    els.bg.style.opacity = bgE.toFixed(4);
+    els.bg.style.transform = `scale(${(1.06-0.06*bgE).toFixed(4)})`;
+
+    /* dust — each mote orbits a slow lissajous around its home point and
+       twinkles on its own clock; drawn additively so overlaps bloom */
+    if(cvs){
+      const dA = smooth(T.bg[1]-0.1, T.bg[1]+2.6, time);
+      ctx.clearRect(0,0,1920,1080);
+      if(dA>0.001 && !mute.dust){
+        ctx.globalCompositeOperation = 'lighter';
+        for(let i=0;i<DUST.length;i++){
+          const p = DUST[i];
+          const x = p.x + p.vx*time + p.ax*Math.sin(2*Math.PI*time/p.px + p.ph);
+          const y = p.y + p.vy*time + p.ay*Math.sin(2*Math.PI*time/p.py + p.ph*1.4 + .7);
+          const tw = 0.55 + 0.45*Math.sin(2*Math.PI*time/p.tw + p.ph*2.1);
+          const al = p.a*dA*tw;
+          if(al <= 0.004) continue;
+          const R = p.r*(0.82+0.30*tw);
+          const g = ctx.createRadialGradient(x,y,0,x,y,R*3.1);
+          if(p.warm){
+            g.addColorStop(0,   `rgba(255,246,232,${(al*0.95).toFixed(3)})`);
+            g.addColorStop(0.42,`rgba(255,226,190,${(al*0.26).toFixed(3)})`);
+            g.addColorStop(1,   'rgba(255,210,170,0)');
+          } else {
+            g.addColorStop(0,   `rgba(238,246,255,${(al*0.92).toFixed(3)})`);
+            g.addColorStop(0.42,`rgba(196,222,255,${(al*0.24).toFixed(3)})`);
+            g.addColorStop(1,   'rgba(180,206,255,0)');
+          }
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(x,y,R*3.1,0,6.2832); ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    }
+
+    /* bokeh: faster, more active drift + a clear breath of light.
+       Periods 7–17s so the field visibly shifts while you watch it, and each
+       disc runs on its own clock so they never pulse in unison. */
+    const alive = smooth(T.bg[1]-0.20, T.bg[1]+2.0, time);
+    for(let i=0;i<BLOBS.length;i++){
+      const b = BLOBS[i], el = blobEls[i], ph = i*1.77;
+      const dx = b.dx*alive*Math.sin(2*Math.PI*time/b.px + ph);
+      const dy = b.dy*alive*Math.sin(2*Math.PI*time/b.py + ph*1.6 + .9);
+      const sc = 1 + .14*alive*Math.sin(2*Math.PI*time/(b.px*1.5) + ph*.7);
+      const breath = 1 - b.tw*0.5 + b.tw*0.5*Math.sin(2*Math.PI*time/b.pt + ph*2.3);
+      el.style.transform = `translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0) scale(${sc.toFixed(4)})`;
+      el.style.opacity = mute.bokeh ? '0' : (alive*clamp(breath,0,1)).toFixed(3);
+    }
+
+    /* the tree's own hotspots breathe in place — the artwork is baked, so these
+       sit on top and shimmer where the mesh already glows */
+    for(let i=0;i<orbs.length;i++){
+      const o = ORBS[i], el = orbs[i], ph = i*2.4;
+      const pulse = 0.5 + 0.5*Math.sin(2*Math.PI*time/o.pt + ph);
+      const s = 0.80 + 0.55*pulse + 0.16*Math.sin(2*Math.PI*time/(o.pt*0.6) + ph*1.9);
+      el.style.transform = `translate(-50%,-50%) translate(${(Math.sin(2*Math.PI*time/(o.pt*1.4)+ph)*4).toFixed(2)}px,${(Math.cos(2*Math.PI*time/(o.pt*1.8)+ph)*4).toFixed(2)}px) scale(${s.toFixed(3)})`;
+      el.style.opacity = mute.orbs ? '0' : (alive*(0.30 + 0.55*pulse)).toFixed(3);
+    }
+
+    /* star — bright, wide bloom with a four-point cross
+       breathing on an 8s core / 12s halo / 21s outer cycle */
+    const st = smooth(T.star[0], T.star[1], time);
+    const b1 = .5 + .5*Math.sin(2*Math.PI*(time-6.6)/8.0);
+    const b2 = .5 + .5*Math.sin(2*Math.PI*(time-7.3)/12.0 - 1.1);
+    const b3 = .5 + .5*Math.sin(2*Math.PI*(time-5.9)/21.0 + .4);
+    const pk = pingAt(time);
+
+    els.core.style.transform = `translate(-50%,-50%) scale(${(.86+.14*b1+.18*pk).toFixed(3)})`;
+    els.core.style.opacity   = mute.glow ? '0' : (st*(.62+.30*b1+.28*pk)).toFixed(3);
+    els.halo.style.transform = `translate(-50%,-50%) scale(${(.92+.10*b2+.07*pk).toFixed(3)})`;
+    els.halo.style.opacity   = mute.glow ? '0' : (st*(.56+.34*b2+.18*pk)).toFixed(3);
+    els.outer.style.transform = `translate(-50%,-50%) scale(${(.96+.06*b3+.04*pk).toFixed(3)})`;
+    els.outer.style.opacity   = mute.glow ? '0' : (st*(.44+.34*b3+.12*pk)).toFixed(3);
+
+    // cross spikes: always present, flaring with each twinkle
+    // cross spikes: constant soft cross, flaring with each twinkle
+    const spike = 0.55 + 0.45*b1;
+
+    /* the ornament copy rides above the bloom so the silhouette never washes
+       out — it only joins once the background is fully up, so it can never
+       double with the star baked into the artwork */
+    els.art.style.display = 'block';
+    els.art.style.opacity = smooth(T.star[0]-0.15, T.star[0]+0.85, time).toFixed(3);
+    els.rh.style.transform = `scale(${(0.55+0.22*spike+0.28*pk).toFixed(3)},${(0.7+0.6*pk).toFixed(3)})`;
+    els.rh.style.opacity   = (st*(0.46+0.30*spike+0.26*pk)).toFixed(3);
+    els.rv.style.transform = `scale(${(0.7+0.6*pk).toFixed(3)},${(0.55+0.22*spike+0.28*pk).toFixed(3)})`;
+    els.rv.style.opacity   = (st*(0.46+0.30*spike+0.26*pk)).toFixed(3);
+    const dg = (0.50+0.5*b2);
+    els.rd1.style.transform = `rotate(38deg) scale(${(0.45+0.30*dg+0.25*pk).toFixed(3)})`;
+    els.rd1.style.opacity   = (st*(0.16+0.22*dg+0.18*pk)).toFixed(3);
+    els.rd2.style.transform = `rotate(-38deg) scale(${(0.45+0.30*dg+0.25*pk).toFixed(3)})`;
+    els.rd2.style.opacity   = (st*(0.16+0.22*dg+0.18*pk)).toFixed(3);
+
+    /* sparks thrown off on each ping — each rides the ping `i` steps back */
+    const kNow = pingIndexAt(time);
+    for(let i=0;i<els.sparks.length;i++){
+      const sp = els.sparks[i];
+      const k = kNow - i*2;
+      let a = 0, s = .4;
+      if(k >= 0){
+        const d = time - (pingTime(k) + i*.22);
+        if(d>=0 && d<1.5){
+          const x = d/1.5;
+          a = Math.pow(1-x,2.0)*(x<.14 ? x/.14 : 1)*.85;
+          s = .34 + .80*outCubic(clamp(x*1.5,0,1));
+        } else if(d>=1.5 && d<2.6){
+          s = 1.14;
+        }
+      }
+      sp.style.opacity = (a*st).toFixed(3);
+      sp.style.transform = `translate3d(${sp._x}px,${sp._y}px,0) scale(${s.toFixed(3)})`;
+    }
+
+    /* reveal */
+    slide(els.snet, time, T.snet, 130, outExpo);
+    slide(els.dell, time, T.dell, 130, outExpo);
+    slide(els.t1,   time, T.t1,   108, outQuart);
+    slide(els.t2,   time, T.t2,   108, outQuart);
+    slide(els.sb,   time, T.sb,   120, outCubic);
+    slide(els.p1,   time, T.p1,   150, outCubic);
+    slide(els.v1,   time, T.v1,   150, outCubic);
+    slide(els.p2,   time, T.p2,   150, outCubic);
+    slide(els.v2,   time, T.v2,   150, outCubic);
+  }
+
+  function frame(ts){
+    if(!last) last = ts;
+    const dt = Math.min((ts-last)/1000, .05);
+    last = ts;
+    if(playing) t += dt;
+    if(stopAt !== null && t >= stopAt){ t = stopAt; stopAt = null; playing = false; }
+    render(t);
+    requestAnimationFrame(frame);
+  }
+
+  /* ── fit: 16:9 letterbox, always centred ────────────────────────────────── */
+  function fit(){
+    const s = Math.min(window.innerWidth/1920, window.innerHeight/1080);
+    els.stage.style.transform =
+      `translate(${(-1920*s)/2}px, ${(-1080*s)/2}px) scale(${s})`;
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  els.sparks.forEach((sp,i)=>{
+    const ang = i*2.399 + .7;
+    sp._x = Math.round(Math.cos(ang)*(30 + i*18));
+    sp._y = Math.round(Math.sin(ang)*(22 + i*15) - 6);
+  });
+
+  render(0);
+  requestAnimationFrame(frame);
+
+  /* ── presenter controls ────────────────────────────────────────────────
+     Mirrors PowerPoint's slide-show key map, because this runs on an event
+     screen driven by a presenter remote (laser clicker):
+       F5                        start from the top + fullscreen
+       → ↓ PgDn Space Enter N    next
+       ← ↑ PgUp Backspace P      previous
+       B / .                     black curtain
+       W / ,                     white curtain
+       Home / End                first / last beat
+       S                         pause / resume the motion
+       Esc                       lift the curtain / leave fullscreen
+     Laser remotes emit PageDown / PageUp / F5 / Esc / B — all handled. */
+  const curtain = $('curtain'), osd = $('osd');
+  const hint = $('hint');
+
+  /* the entrance beats, in order. “next” completes the next one — the same
+     way PowerPoint consumes animation builds before it changes slide. */
+  const END = Math.max(...Object.values(T).map(r=>r[1]));
+  const BUILDS = [T.snet[1], T.dell[1], T.t1[1], T.t2[1], T.sb[1],
+                  T.p1[1], T.p2[1], END];
+
+  let ht;
+  const flash = ()=>{ hint.style.opacity='1'; clearTimeout(ht);
+    ht=setTimeout(()=>hint.style.opacity='0', 2200); };
+
+  let ot;
+  const show = msg=>{ osd.textContent = msg; osd.classList.add('on');
+    clearTimeout(ot); ot = setTimeout(()=>osd.classList.remove('on'), 1400); };
+
+  /* a clicker can fire the same key twice for one press — gate repeats of the
+     SAME key only, so two deliberate presses of different keys never clash */
+  let gateK = '', gateT = 0;
+  const once = key=>{ const n = performance.now();
+    if(key === gateK && n - gateT < 45) return false;
+    gateK = key; gateT = n; return true; };
+
+  const goFull = ()=>{
+    if(document.fullscreenElement) return;
+    try{ document.documentElement.requestFullscreen?.()?.catch(()=>{}); }catch(_){}
+  };
+
+  const restart = ()=>{ stopAt = null; t = 0; playing = true; render(t);
+    clearTimeout(ot); osd.classList.remove('on'); flash(); };
+
+  /* Stepping plays the motion forward to the next beat instead of cutting to
+     its end state — so a remote press reads as one continuous reveal. */
+  const goTo = target=>{
+    t = Math.min(t, target);
+    stopAt = target;
+    playing = true;
+  };
+
+  const next = ()=>{
+    const base = stopAt !== null ? stopAt : t;   // queue behind a pending beat
+    const target = BUILDS.find(v => v > base + 0.05);
+    if(target === undefined){ t = END; stopAt = null; playing = false; render(t);
+      show('마지막 장입니다'); return; }
+    goTo(target);
+    show(`단계 ${BUILDS.indexOf(target) + 1} / ${BUILDS.length}`);
+  };
+
+  const prev = ()=>{
+    const base = stopAt !== null ? stopAt : t;
+    let target = 0;
+    for(const v of BUILDS){ if(v < base - 0.05) target = v; }
+    goTo(target);
+    show(target === 0 ? '처음' : `단계 ${BUILDS.indexOf(target) + 1} / ${BUILDS.length}`);
+  };
+
+  const curtainSet = st=>{
+    curtain.classList.toggle('white', st === 'w');
+    curtain.classList.toggle('on', st !== 'off');
+  };
+  let cst = 'off';
+  curtainSet(cst);
+
+  const NEXTK = ['ArrowRight','ArrowDown','PageDown',' ','Spacebar','Enter','N','n','MediaNextTrack'];
+  const PREVK = ['ArrowLeft','ArrowUp','PageUp','Backspace','P','p','MediaPreviousTrack'];
+
+  window.addEventListener('keydown', e=>{
+    const k = e.key;
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+
+    if(e.code === 'F5' || k === 'F5'){            // PowerPoint: start the show
+      e.preventDefault(); cst='off'; curtainSet(cst); restart(); goFull(); return;
+    }
+    if(NEXTK.includes(k)){
+      e.preventDefault(); if(!once(k)) return;
+      if(cst !== 'off'){ cst='off'; curtainSet(cst); return; }
+      next(); return;
+    }
+    if(PREVK.includes(k)){
+      e.preventDefault(); if(!once(k)) return;
+      if(cst !== 'off'){ cst='off'; curtainSet(cst); return; }
+      prev(); return;
+    }
+    if(k === 'b' || k === 'B' || k === '.'){
+      e.preventDefault(); cst = (cst === 'b') ? 'off' : 'b'; curtainSet(cst);
+      show(cst === 'b' ? '블랙 스크린' : '해제'); return;
+    }
+    if(k === 'w' || k === 'W' || k === ','){
+      e.preventDefault(); cst = (cst === 'w') ? 'off' : 'w'; curtainSet(cst);
+      show(cst === 'w' ? '화이트 스크린' : '해제'); return;
+    }
+    if(k === 'Home'){ e.preventDefault(); restart(); show('처음'); return; }
+    if(k === 'End'){ e.preventDefault(); playing = false; t = END; render(t); show('마지막'); return; }
+    if(k === 's' || k === 'S'){ e.preventDefault();
+      if(playing){ playing = false; stopAt = null; show('일시정지'); }
+      else { playing = true; show('재생'); }
+      return; }
+    if(k === 'Escape'){
+      if(cst !== 'off'){ cst='off'; curtainSet(cst); return; }
+      if(document.fullscreenElement){ document.exitFullscreen?.().catch(()=>{}); }
+    }
+  });
+
+  window.addEventListener('mousemove', flash, {passive:true});
+
+  /* mouse click = next, right click = back — same as PowerPoint */
+  window.addEventListener('click', e=>{
+    if(e.target.closest('#osd')) return;
+    if(!once('click')) return; next();
+  });
+  window.addEventListener('contextmenu', e=>{ e.preventDefault(); if(once('ctx')) prev(); });
+
+  /* debug / capture */
+  window.__seek = v=>{ playing=false; t=v; render(t); };
+  window.__play = ()=>{ playing=true; };
+  window.__t    = ()=>t;
+})();
+</script>
+</body>
+</html>
